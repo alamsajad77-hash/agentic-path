@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1320">
+<title>Agentic Path</title>
+<meta name="description" content="A free 30-day path from vibe coding to agentic coding: 30 minutes a day of videos that play in the app, free reading, and a real project, with Claude Code, git, tests and GitHub.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: an app shell. Sticky top bar with streak, points and level; "Today" is the home screen: one 30-minute session as a timeline of blocks, then a quiz. Path, Days and Library are secondary tabs. */
+:root {
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --raised: #eef2f8;
+  --ink: #132036;
+  --muted: #5b687c;
+  --line: #dbe2ec;
+  --accent: #2a5fa5;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2ebf7;
+  --sun: #f0b90b;
+  --sun-soft: #fdf3d3;
+  --sun-ink: #4a3800;
+  --good: #1d7a4c;
+  --good-soft: #def2e7;
+  --bad: #b3261e;
+  --bad-soft: #fbe4e2;
+  --code-bg: #0f1828;
+  --code-ink: #dbe6f5;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1320; --surface: #141f31; --raised: #1a273c; --ink: #e7edf6; --muted: #9ba9bd; --line: #26354d;
+    --accent: #80b1ee; --accent-ink: #0c1320; --accent-soft: #1b2d47; --sun: #f5c842; --sun-soft: #3a3013; --sun-ink: #f8e4a4;
+    --good: #5fcb91; --good-soft: #14332a; --bad: #f08a80; --bad-soft: #3c1d1d; --code-bg: #0a101b; --code-ink: #dbe6f5; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1320; --surface: #141f31; --raised: #1a273c; --ink: #e7edf6; --muted: #9ba9bd; --line: #26354d;
+  --accent: #80b1ee; --accent-ink: #0c1320; --accent-soft: #1b2d47; --sun: #f5c842; --sun-soft: #3a3013; --sun-ink: #f8e4a4;
+  --good: #5fcb91; --good-soft: #14332a; --bad: #f08a80; --bad-soft: #3c1d1d; --code-bg: #0a101b; --code-ink: #dbe6f5; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.wrap { max-width: 860px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* top bar */
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-block: 8px; }
+.brand { font: 800 19px/1 var(--display); letter-spacing: -0.01em; margin-right: auto; display: flex; align-items: center; gap: 8px; }
+.brand .prompt { font: 600 12px/1 var(--mono); color: var(--accent); }
+.stats { display: flex; gap: 6px; }
+.stat { display: flex; align-items: center; gap: 5px; font: 600 13px var(--mono); padding: 4px 9px; border-radius: 99px; background: var(--raised); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat svg { width: 14px; height: 14px; }
+.stat.streak { background: var(--sun-soft); color: var(--sun-ink); }
+nav.tabs { display: flex; gap: 2px; width: 100%; overflow-x: auto; }
+nav.tabs a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+nav.tabs a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+@media (min-width: 700px) { nav.tabs { width: auto; } }
+
+main { padding-block: 18px 72px; }
+.view[hidden] { display: none; }
+.loading { color: var(--muted); padding: 30px 0; }
+
+/* today */
+.today-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+.crumbs { font: 600 12px var(--mono); color: var(--accent); letter-spacing: .02em; }
+.today-head h1 { font: 800 clamp(26px, 6vw, 40px)/1.06 var(--display); letter-spacing: -0.02em; margin: 6px 0 8px; text-wrap: balance; }
+.hook { margin: 0; font-size: 17px; color: var(--muted); max-width: 56ch; }
+.timer { display: grid; justify-items: center; gap: 6px; }
+.ring { position: relative; width: 112px; height: 112px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .track { stroke: var(--line); }
+.ring .bar { stroke: var(--sun); transition: stroke-dashoffset 1s linear; }
+.ring .time { position: absolute; inset: 0; display: grid; place-items: center; font: 700 22px var(--mono); font-variant-numeric: tabular-nums; }
+.tbtns { display: flex; gap: 6px; }
+.btn { font: 600 14px var(--body); border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); padding: 9px 16px; border-radius: 9px; cursor: pointer; text-decoration: none; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.small { font-size: 12px; padding: 5px 10px; border-radius: 7px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.big { font-size: 16px; padding: 13px 22px; border-radius: 11px; }
+.reviewing { margin-top: 14px; font-size: 14px; background: var(--raised); border-radius: 8px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+
+.progress-line { display: flex; gap: 3px; margin: 18px 0 6px; }
+.progress-line span { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+.progress-line span.on { background: var(--good); }
+.progress-caption { font: 500 12px var(--mono); color: var(--muted); }
+
+ol.blocks { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 0; position: relative; }
+ol.blocks > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 14px; position: relative; padding-bottom: 18px; }
+ol.blocks > li::before { content: ""; position: absolute; left: 21px; top: 40px; bottom: 0; width: 2px; background: var(--line); }
+ol.blocks > li:last-child::before { display: none; }
+.bmark { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--line); font: 700 12px var(--mono); color: var(--muted); cursor: pointer; position: relative; z-index: 1; padding: 0; }
+.bmark svg { width: 20px; height: 20px; }
+li.bdone .bmark { background: var(--good); border-color: var(--good); color: var(--surface); }
+.bcard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 14px; min-width: 0; display: grid; gap: 8px; }
+li.bdone .bcard { opacity: .72; }
+.btop { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.kind { font: 700 10px var(--mono); text-transform: uppercase; letter-spacing: .1em; padding: 2px 7px; border-radius: 5px; }
+.k-explain { background: var(--accent-soft); color: var(--accent); }
+.k-watch { background: var(--bad-soft); color: var(--bad); }
+.k-do { background: var(--sun-soft); color: var(--sun-ink); }
+.k-read { background: var(--raised); color: var(--muted); }
+.k-think { background: var(--good-soft); color: var(--good); }
+.bmin { font: 500 12px var(--mono); color: var(--muted); }
+.btext { white-space: pre-line; max-width: 66ch; }
+.codebox { position: relative; min-width: 0; }
+.codebox pre { margin: 0; background: var(--code-bg); color: var(--code-ink); font: 13px/1.55 var(--mono); padding: 12px 14px; padding-right: 64px; border-radius: 8px; overflow-x: auto; tab-size: 4; }
+.codebox button { position: absolute; top: 7px; right: 7px; font: 600 11px var(--mono); background: transparent; color: var(--code-ink); border: 1px solid #3a4a63; border-radius: 5px; padding: 3px 8px; cursor: pointer; }
+.bdonebtn { justify-self: start; font: 600 13px var(--body); background: transparent; border: 1px solid var(--line); color: var(--ink); border-radius: 7px; padding: 5px 12px; cursor: pointer; }
+li.bdone .bdonebtn { border-color: var(--good); color: var(--good); }
+
+.quiz { margin-top: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 16px; }
+.quiz h2 { margin: 0; font: 800 20px var(--display); }
+.q { display: grid; gap: 8px; }
+.q p.qq { margin: 0; font-weight: 600; }
+.opts { display: grid; gap: 6px; }
+.opt { text-align: left; font: 500 14px var(--body); background: var(--raised); color: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; cursor: pointer; }
+.opt:hover { border-color: var(--accent); }
+.opt.right { background: var(--good-soft); border-color: var(--good); color: var(--ink); }
+.opt.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); }
+.why { font-size: 14px; color: var(--muted); margin: 0; }
+.why.right { color: var(--good); }
+
+.project-check { margin-top: 18px; background: var(--sun-soft); border: 1px solid var(--sun); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+.project-check h2 { margin: 0; font: 800 20px var(--display); color: var(--sun-ink); }
+.project-check p { margin: 0; color: var(--sun-ink); }
+.checks { display: grid; gap: 4px; }
+.checks label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; cursor: pointer; padding: 4px 2px; color: var(--sun-ink); }
+.checks input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--good); }
+
+.finish { margin-top: 18px; display: grid; gap: 8px; justify-items: start; }
+.finish .need { font-size: 14px; color: var(--muted); margin: 0; }
+.win { margin-top: 18px; border-radius: 14px; padding: 18px; background: var(--good-soft); border: 1px solid var(--good); display: grid; gap: 8px; }
+.win h2 { margin: 0; font: 800 22px var(--display); color: var(--good); }
+.win p { margin: 0; }
+.win .row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+/* path */
+.section-title { font: 800 24px var(--display); margin: 8px 0 0; letter-spacing: -0.01em; }
+.section-note { color: var(--muted); margin: 4px 0 0; max-width: 66ch; }
+.level-card { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; }
+.level-card b { font: 800 20px var(--display); }
+.lvbar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.lvbar span { display: block; height: 100%; background: var(--sun); }
+.stage { margin-top: 26px; }
+.stage-head { display: grid; gap: 2px; margin-bottom: 10px; }
+.eyebrow { font: 600 12px var(--mono); color: var(--accent); }
+.stage-head h3 { font: 800 21px/1.2 var(--display); margin: 0; }
+.stage-head p { margin: 0; color: var(--muted); font-size: 14px; max-width: 66ch; }
+.modules { display: grid; gap: 10px; }
+details.module { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+details.module[open] { border-color: var(--accent); }
+details.module.locked { background: transparent; border-style: dashed; }
+details.module > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 12px 14px; }
+details.module > summary::-webkit-details-marker { display: none; }
+.mtitle { font-weight: 700; font-size: 16px; min-width: 0; }
+.mtitle small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.dots { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; }
+.dots i { width: 10px; height: 10px; border-radius: 3px; background: var(--line); }
+.dots i.on { background: var(--good); }
+.dots i.now { background: var(--sun); }
+.pill { font: 600 11px var(--mono); padding: 3px 8px; border-radius: 99px; white-space: nowrap; background: var(--accent-soft); color: var(--accent); }
+.pill.done { background: var(--good-soft); color: var(--good); }
+.pill.lock { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.mbody { padding: 0 14px 16px; display: grid; gap: 14px; }
+.mbody h4 { margin: 0; font: 700 17px var(--display); }
+.mbody ul { margin: 0; padding-left: 20px; }
+.sesslist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sesslist li { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 4px; border-radius: 6px; font-size: 14px; }
+.sesslist li:hover { background: var(--raised); }
+.sesslist .sn { font: 500 12px var(--mono); color: var(--muted); }
+.sesslist .st { font: 600 11px var(--mono); color: var(--muted); }
+.sesslist .st.on { color: var(--good); }
+.guide { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.guide h5 { margin: 0; font-size: 14px; }
+.guide p { margin: 2px 0 0; font-size: 14px; }
+.lockmsg { padding: 0 14px 14px; color: var(--muted); font-size: 14px; margin: 0; }
+
+/* plan + library */
+.table-wrap { overflow-x: auto; margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; font-family: var(--mono); font-size: 13px; }
+tr.stage-row td { background: var(--raised); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+.figures { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 14px; }
+.fig { display: grid; gap: 2px; }
+.fig b { font: 800 28px/1 var(--display); font-variant-numeric: tabular-nums; }
+.fig span { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.explain-30 { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.explain-30 h3 { margin: 0 0 6px; font: 700 17px var(--display); }
+.explain-30 p { margin: 0; max-width: 68ch; }
+.list-grid { display: grid; gap: 8px; margin-top: 14px; }
+.lrow { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 12px; align-items: center; }
+.lrow .mn { font: 600 12px var(--mono); color: var(--muted); }
+.lrow h4 { margin: 0; font-size: 15px; font-weight: 500; }
+.lrow p { margin: 0; font-size: 13px; color: var(--muted); }
+.source { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 12px; max-width: 72ch; margin: 18px 0 0; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 14px; }
+.sync { font: 500 12px var(--mono); }
+footer { color: var(--muted); font-size: 13px; padding-block: 0 40px; }
+.projcard { margin-top: 18px; background: var(--surface); border: 2px solid var(--sun); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; }
+.projcard .pk { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--sun-ink); background: var(--sun-soft); justify-self: start; padding: 2px 8px; border-radius: 5px; }
+.projcard h2 { margin: 0; font: 800 22px/1.15 var(--display); }
+.projcard p { margin: 0; max-width: 66ch; }
+.projcard ul { margin: 0; padding-left: 20px; }
+.projcard .when { font: 500 12px var(--mono); color: var(--muted); }
+.vids { display: grid; gap: 6px; }
+.vid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--raised); border-radius: 9px; padding: 8px 10px; }
+.vid .t { font-weight: 600; font-size: 14px; }
+.vid .by { display: block; font-size: 12px; color: var(--muted); }
+.vid.build { background: var(--sun-soft); }
+.vgroup { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-top: 4px; }
+.pcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; }
+.pcard.locked { background: transparent; border-style: dashed; }
+.pcard.isdone { border-color: var(--good); }
+.phead { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: space-between; }
+.pcard h3 { margin: 0; font: 800 19px/1.2 var(--display); }
+.pcard .sub { font: 500 12px var(--mono); color: var(--muted); }
+@media (max-width: 560px) { .vid { grid-template-columns: minmax(0, 1fr); } .vid .btn { justify-self: start; } }
+canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+@media (max-width: 560px) {
+  .today-head { grid-template-columns: minmax(0, 1fr); }
+  .timer { justify-items: start; grid-template-columns: auto auto; align-items: center; gap: 12px; }
+  .ring { width: 84px; height: 84px; }
+  .ring .time { font-size: 17px; }
+  .tbtns { flex-direction: column; }
+  ol.blocks > li { grid-template-columns: 34px minmax(0, 1fr); gap: 0 10px; }
+  .bmark { width: 34px; height: 34px; }
+  ol.blocks > li::before { left: 16px; top: 32px; }
+  .lrow { grid-template-columns: minmax(0, 1fr); }
+  .lrow .mn { display: none; }
+  .sesslist li { grid-template-columns: 3.6em minmax(0, 1fr); }
+  .sesslist .st { display: none; }
+}
+.daytask { margin-top: 18px; background: var(--surface); border: 2px solid var(--sun); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+.daytask .pk { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--sun-ink); background: var(--sun-soft); justify-self: start; padding: 2px 8px; border-radius: 5px; }
+.daytask h2 { margin: 0; font: 800 21px/1.15 var(--display); }
+.daytask p { margin: 0; max-width: 66ch; }
+.daytask h3 { margin: 0; font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.daytask .checks label { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .ring .bar { transition: none; } }
+
+/* added for the 30-day plan */
+.brand-sub { font: 600 12px var(--mono); color: var(--muted); }
+.daynav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 16px; }
+.daynav select { font: 600 14px var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; min-width: 0; width: 100%; }
+.daynav .btn { white-space: nowrap; }
+.notice { margin-top: 14px; font-size: 14px; background: var(--raised); border-radius: 8px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.notice.lock { background: var(--sun-soft); color: var(--sun-ink); }
+h2.part { display: flex; align-items: center; gap: 10px; font: 800 20px var(--display); margin: 30px 0 4px; }
+h2.part .pnum { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font: 700 14px var(--mono); }
+h2.part .pmin { font: 500 12px var(--mono); color: var(--muted); }
+.part-note { margin: 0 0 4px 40px; font-size: 14px; color: var(--muted); }
+.vcard { display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 10px; }
+.vcard.done { border-color: var(--good); }
+.vcard .t { font-weight: 700; }
+.vcard .by { font-size: 13px; color: var(--muted); }
+.vrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tick { font: 600 13px var(--body); background: transparent; border: 1px solid var(--line); color: var(--ink); border-radius: 7px; padding: 5px 12px; cursor: pointer; }
+.tick.on { border-color: var(--good); color: var(--good); background: var(--good-soft); }
+.stitle { font-weight: 700; }
+.projcard { margin-top: 10px; }
+.projcard .pk { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--sun-ink); background: var(--sun-soft); justify-self: start; padding: 2px 8px; border-radius: 5px; }
+.projcard .guide { margin: 6px 0 0; }
+.projcard .guide li { min-width: 0; }
+.project-check h3 { margin: 0; font: 800 17px var(--display); color: var(--sun-ink); }
+.stretch { font-size: 14px; color: var(--muted); margin: 0; }
+.quiz { margin-top: 10px; }
+.again { display: grid; gap: 6px; justify-items: start; margin-top: 18px; }
+.again p { margin: 0; font-size: 13px; color: var(--muted); }
+.btn.warn { border-color: var(--bad); color: var(--bad); background: transparent; }
+.dots { margin-bottom: 8px; }
+.pcard h3 a { color: inherit; }
+@media (max-width: 560px) { .daynav { grid-template-columns: 1fr 1fr; } .daynav select { grid-column: 1 / -1; grid-row: 1; } }
+
+/* v5: path map, readings, scorecard */
+.pathmap { margin-top: 14px; }
+.pm-list { list-style: none; margin: 0; padding: 0; }
+.pm { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding-bottom: 16px; }
+.pm::before { content: ""; position: absolute; left: 10px; top: 20px; bottom: 0; width: 2px; background: var(--line); }
+.pm:last-child::before { display: none; }
+.pm.done::before { background: var(--good); }
+.pm-dot { width: 18px; height: 18px; margin: 2px 0 0 1px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); position: relative; z-index: 1; }
+.pm.done .pm-dot { background: var(--good); border-color: var(--good); }
+.pm.now .pm-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.pm-body { min-width: 0; }
+.pm-label { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.pm.now .pm-label { color: var(--accent); }
+.pm h4 { margin: 2px 0; font: 700 16px/1.3 var(--display); }
+.pm h4 a { color: inherit; }
+.pm p { margin: 0; font-size: 14px; color: var(--muted); max-width: 68ch; }
+.pm p b { color: var(--ink); font-weight: 600; }
+.method { margin: 8px 0; padding-left: 20px; }
+.method li { margin: 3px 0; }
+.explain-30 p.small-note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+table.coding { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 6px; }
+table.coding th, table.coding td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+table.coding th { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.reads { margin-top: 16px; display: grid; gap: 8px; }
+.reads h3 { margin: 0; font: 700 15px var(--display); display: flex; gap: 8px; align-items: baseline; }
+.reads h3 .pmin { font: 500 12px var(--mono); color: var(--muted); }
+.rcard { display: grid; gap: 2px; background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 10px 14px; color: inherit; text-decoration: none; }
+.rcard:hover, .rcard:focus-visible { border-color: var(--accent); }
+.rcard .t { font-weight: 700; color: var(--accent); }
+.rcard .by { font-size: 13px; color: var(--muted); }
+.rcard .note { font-size: 14px; }
+.scard { display: grid; gap: 8px; margin-top: 10px; }
+.srow { display: grid; grid-template-columns: minmax(7em, 10em) minmax(60px, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+.sname { font-weight: 700; }
+.sbar { height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+.sbar i { display: block; height: 100%; background: var(--good); }
+.snum { font: 500 12px var(--mono); color: var(--muted); }
+@media (max-width: 560px) { .srow { grid-template-columns: minmax(0, 1fr) auto; } .sbar { grid-column: 1 / -1; grid-row: 2; } table.coding { font-size: 13px; } }
+
+/* dark blue, always (owner, 6 December 2026): the Python Path dark palette */
+:root {
+  --bg: #0c1320; --surface: #141f31; --raised: #1a273c; --ink: #e7edf6; --muted: #9ba9bd; --line: #26354d;
+  --accent: #80b1ee; --accent-ink: #0c1320; --accent-soft: #1b2d47; --sun: #f5c842; --sun-soft: #3a3013; --sun-ink: #f8e4a4;
+  --good: #5fcb91; --good-soft: #14332a; --bad: #f08a80; --bad-soft: #3c1d1d; --code-bg: #0a101b; --code-ink: #dbe6f5; color-scheme: dark;
+}
+
+/* the 7 part projects */
+details.lvl > summary { list-style: none; display: grid; gap: 6px; cursor: pointer; }
+details.lvl > summary::-webkit-details-marker { display: none; }
+details.lvl > summary h2 { margin: 0; font: 800 21px/1.2 var(--display); }
+details.lvl > summary p { margin: 0; }
+details.lvl[open] > summary .when { color: var(--ink); }
+.lvl-body { display: grid; gap: 8px; margin-top: 10px; }
+.lvl-body ul, .lvl-body ol { margin: 0; padding-left: 20px; }
+.lvl-body .where { margin: 0; font: 500 13px var(--mono); color: var(--muted); }
+.pdays { list-style: decimal; }
+.pdays li { margin: 2px 0; }
+.pdays li span { margin-left: 8px; font: 600 11px var(--mono); color: var(--muted); }
+.pdays li.on span { color: var(--good); }
+.pdays li.now span { color: var(--accent); }
+.pchk { list-style: none; padding-left: 0 !important; }
+.pchk li { position: relative; padding-left: 26px; margin: 3px 0; }
+.pchk li::before { content: ""; position: absolute; left: 2px; top: 4px; width: 14px; height: 14px; border: 2px solid var(--line); border-radius: 4px; }
+.pchk li.on::before { background: var(--good); border-color: var(--good); }
+.vnote { font-size: 13px; color: var(--muted); }
+.pstat { margin: 0; font: 500 12px var(--mono); color: var(--muted); }
+.pm-more { margin-top: 6px; }
+.pm-more > summary { cursor: pointer; font: 600 13px var(--body); color: var(--accent); }
+.pm-more .vids { margin-top: 4px; }
+.lvlcheck h3 { margin: 0; font: 800 18px var(--display); color: var(--sun-ink); }
+
+/* AI Deep Path: added after ../ai-path/app-extra.css. Modules still being written look quieter. */
+.buildnote { margin: 12px 0 0; font-size: 14px; background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; max-width: 72ch; }
+.buildnote:empty { display: none; }
+.pm.plan .pm-dot { border-style: dashed; }
+.pm.plan h4 { color: var(--muted); }
+.pm.plan.now .pm-dot { background: var(--bg); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.pdays.plan { list-style: none; padding-left: 0 !important; }
+.pdays.plan li { color: var(--muted); }
+.pdays.plan li .dn { display: inline-block; min-width: 4.6em; margin-left: 0; font: 600 11px var(--mono); color: var(--muted); }
+.stage.plan .otitle { color: var(--muted); }
+.srow.plan .sname, .srow.plan .snum { color: var(--muted); }
+.notice.skip { background: var(--accent-soft); }
+.notice.alldone { background: var(--good-soft); margin: 0 0 14px; }
+.vids .vnote { margin: -2px 0 4px 10px; }
+/* Path tab: the Python Path's stages and module cards, plus squares for days still being written */
+details.module .dots { margin-bottom: 0; }
+.dots i.plan { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); opacity: .55; }
+details.module .otitle { color: var(--muted); }
+details.module .mlock { margin: 0; color: var(--muted); font-size: 14px; }
+details.module .pchk { margin: 4px 0 0; }
+details.module .pm-more { margin-top: 0; }
+.level-card .lvl-now { font-size: 14px; font-weight: 600; }
+
+/* v7: video kinds, no timer on Today */
+.vkind { display: inline-block; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; background: var(--accent-soft); color: var(--accent); }
+.vkind.k-short { background: var(--good-soft); color: var(--good); }
+.vkind.k-deep { background: var(--accent); color: var(--bg); }
+.today-head .timer { display: none; }
+/* Agentic Path: videos play inside the page, X posts embedded */
+.player { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; margin: 4px 0; }
+.player iframe, .pstart { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.pstart { padding: 0; cursor: pointer; background: #000; display: block; }
+.pstart img { width: 100%; height: 100%; object-fit: cover; opacity: .82; transition: opacity .2s; }
+.pstart:hover img, .pstart:focus-visible img { opacity: 1; }
+.pbtn { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+.pbtn svg { width: 30px; height: 30px; margin-left: 4px; }
+.pseg { position: absolute; right: 10px; bottom: 10px; background: rgba(0,0,0,.75); color: #fff; font: 600 13px/1 var(--mono); padding: 6px 8px; border-radius: 6px; }
+.subpart { font: 600 15px/1.3 var(--body); margin: 18px 0 8px; color: var(--muted); }
+.xpost { margin: 0 0 12px; }
+.xpost blockquote.twitter-tweet { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.xpost blockquote.twitter-tweet p { margin: 0 0 6px; }
+@media (prefers-reduced-motion: reduce) { .pstart img { transition: none; } }
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="prompt">&gt;_</span>Agentic Path <span class="brand-sub">30 days · from vibe coding to agentic engineering</span></div>
+    <div class="stats" aria-label="Your stats">
+      <span class="stat streak" title="Days in a row you finished a day"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2c1 3.5-1.5 5-1.5 8 0 1.4 1 2.5 2.3 2.5 1.6 0 2.4-1.4 2-3.4C17.6 11 19 13.3 19 15.5 19 19.1 15.9 22 12 22s-7-2.9-7-6.5C5 10 10.5 8 12 2z"/></svg><span id="sStreak">0</span> day streak</span>
+      <span class="stat" title="Days finished"><span id="sDone">0</span> / <span id="sTotal">30</span> done</span>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#today" data-view="today">Today</a>
+      <a href="#projects" data-view="projects">Projects</a>
+      <a href="#path" data-view="path">Path</a>
+      <a href="#plan" data-view="plan">Plan</a>
+      <a href="#library" data-view="library">Library</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="view" id="view-today"><p class="loading">Loading…</p></section>
+
+  <section class="view" id="view-projects" hidden>
+    <h2 class="section-title">6 projects, one per part</h2>
+    <p class="section-note">Each project is real work. You build it across the days of its part: each day's project is one piece of it. On the part's last day you test it against its project check. When every line passes, the project is built and you have proved you learned that part.</p>
+    <div id="projList"></div>
+  </section>
+
+  <section class="view" id="view-path" hidden>
+    <h2 class="section-title">Your path</h2>
+    <p class="section-note">Six parts, from your first terminal command to shipping your own tool, one project per part. Each square is one day, about 30 minutes, filled in when you finish it. Tap a part to see its project and its days, and tap a day to open it.</p>
+    <div class="level-card" id="levelCard"></div>
+    <div id="pathList"></div>
+  </section>
+
+  <section class="view" id="view-plan" hidden>
+    <h2 class="section-title">30 days: from vibe coder to agentic engineer</h2>
+    <p class="section-note">You start where vibe coding stops: an app that seems to work, that you can't check. Each part adds one layer of engineering around the agent: the ground, the agent's inside, clear specs, proof, superpowers, and shipping. The marker shows where you are. To follow it day by day, use the Path tab.</p>
+    <p class="buildnote" id="buildNote"></p>
+    <div class="pathmap" id="pathMap"></div>
+    <div class="figures" id="planFigures"></div>
+    <div class="explain-30">
+      <h3>How every day works: watch, do, build</h3>
+      <p>Every day is about 30 minutes and the same three steps. You learn by doing, with no exams.</p>
+      <ul class="method">
+        <li><b>1. Watch:</b> 10 to 20 minutes of video, right inside this app, at the exact minutes that matter. Short first, then the deep one. On some days, a post from X too.</li>
+        <li><b>2. Practice:</b> a few minutes trying it yourself, in the terminal and in Claude Code on your laptop.</li>
+        <li><b>3. Project:</b> one real piece of that part's project, ending with "explain it" in your own words. The day is done only when every "It works when" line really works.</li>
+      </ul>
+      <p>One app grows with you: Daily Money, a small expense tracker. You vibe code it on day 1, rebuild it with an agent you understand, give it a spec, tests, reviews and a GitHub check, then put it online. The last days you build a tool of your own, alone. Press Finish and the next day opens. You can go back to any day, or do a day again, at any time.</p>
+    </div>
+    <div class="explain-30">
+      <h3>What you need</h3>
+      <table class="coding">
+        <thead><tr><th>Thing</th><th>Why</th><th>From</th></tr></thead>
+        <tbody>
+          <tr><td>A laptop (Windows or Mac)</td><td>Your agent works in folders on your own computer</td><td>Day 1</td></tr>
+          <tr><td>VS Code and Git (free)</td><td>The terminal, and save points for every change</td><td>Day 2</td></tr>
+          <tr><td>Claude Code, with a paid Claude plan</td><td>The coding agent you learn with. The ideas work with other agents too</td><td>Day 2</td></tr>
+          <tr><td>A free GitHub account</td><td>Your work online, pull requests, checks and a live link</td><td>Day 5</td></tr>
+          <tr><td>Node.js (free)</td><td>Runs the tests that prove the agent's work</td><td>Day 16</td></tr>
+        </tbody>
+      </table>
+      <p class="small-note">You don't need to know how to code. You need to read what the agent did, and every day teaches a little more of that. Agentic engineering is the skill of giving clear goals, checking the work, and keeping control.</p>
+    </div>
+    <h2 class="section-title">Your scorecard</h2>
+    <div id="scorecard"></div>
+    <p class="source">Built on the people who make and use these tools every day. Andrej Karpathy, who named vibe coding and then agentic engineering. Anthropic's Claude Code team: Boris Cherny, Lydia Hallie, Barry Zhang and the official Claude channel. Teachers like IBM Technology, Fireship, Programming with Mosh, Net Ninja, Matt Pocock and GitHub. Free reading from Anthropic's docs and engineering blog, GitHub's docs, MIT's Missing Semester, Pro Git and Simon Willison. Every video and link was checked on 14 December 2026.</p>
+  </section>
+
+  <section class="view" id="view-library" hidden>
+    <h2 class="section-title">Every video, post and page</h2>
+    <p class="section-note">All free: every video at the right minute, every post and every reading, in the order of the 30 days.</p>
+    <div class="list-grid" id="libList"></div>
+  </section>
+
+  <div class="tools">
+    <span>Videos play right here. Tick each one after you watch it.</span>
+    <span class="sync" id="sync">Progress saved on this device</span>
+  </div>
+</main>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+let STAGES = [], DAYS = [], TOTAL = 30;   // STAGES: the 6 parts. DAYS: flat list of the days, {st, si, d}
+/* The Path tab shows one stage per part. build.js checks that every part is here once, in order. */
+const PARTS = [
+  { name: "The ground", about: "Vibe coding and agentic coding side by side, then the terminal, Claude Code, git save points and GitHub.", mods: ["p1"] },
+  { name: "Inside the agent", about: "The loop, its tools and permissions, its short memory, the CLAUDE.md memory you write, and which model to use.", mods: ["p2"] },
+  { name: "Talk like an engineer", about: "Specs with testable done-when lines, plan mode, small saved steps, and calm recovery when things break.", mods: ["p3"] },
+  { name: "Trust, but check", about: "Tests first, reading diffs like a reviewer, a second agent as reviewer, GitHub checks on every push, and safety.", mods: ["p4"] },
+  { name: "Superpowers", about: "Skills, hooks, MCP, helper agents, parallel worktrees, and agents that run without a chat.", mods: ["p5"] },
+  { name: "Ship it", about: "Daily Money goes live, then your own tool from idea to live link, and your own playbook.", mods: ["p6"] }
+];
+/* Points: 10 for each day finished. A day is finished when its project works. */
+const LEVELS = ["Vibe coder", "Git user", "Agent driver", "Spec writer", "Reviewer", "Toolsmith", "Agentic engineer"];
+const LEVEL_PTS = 50;
+
+/* ---------- state ---------- */
+const LS_KEY = "agentic-path-progress-v1";   // keep this key: changing it loses everyone's ticks
+let state = { done: {}, quiz: {}, fin: {}, updatedAt: 0, v: 1 };
+try { const s = JSON.parse(localStorage.getItem(LS_KEY) || "null"); if (s && s.done) state = Object.assign({ done: {}, quiz: {}, fin: {} }, s); } catch (e) {}
+let viewing = null, againArmed = false;
+function save() {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); setSync("Progress saved on this device"); } catch (e) { setSync("Progress could not be saved in this browser"); }
+}
+function setSync(t) { document.getElementById("sync").textContent = t; }
+
+/* ---------- helpers ---------- */
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = u => (typeof u === "string" && u.indexOf("https://") === 0) ? u : "#";
+const isYT = u => /youtube\.com|youtu\.be/.test(u || "");
+const did = k => "d" + (k + 1);
+const isFin = k => !!state.fin[did(k)];
+const curIndex = () => { const k = DAYS.findIndex((_, i) => !isFin(i)); return k === -1 ? DAYS.length : k; };
+const shown = () => viewing == null ? Math.min(curIndex(), DAYS.length - 1) : viewing;
+const canTick = k => k <= curIndex();
+const built = si => !!STAGES[si].built;
+function toSec(t) { if (!t) return 0; return String(t).split(":").map(Number).reduce((a, x) => a * 60 + (x || 0), 0); }
+function ytAt(u, from) { const s = toSec(from); if (!s || !isYT(u)) return u; return u + (u.indexOf("?") > -1 ? "&" : "?") + "t=" + s + "s"; }
+const yid = u => (String(u).match(/[?&]v=([\w-]{11})/) || [])[1] || "";
+function player(vd) {
+  const id = yid(vd.u);
+  return '<div class="player"><button type="button" class="pstart" data-play="' + esc(id) + '" data-s="' + toSec(vd.from) + '" data-e="' + toSec(vd.to) + '" aria-label="Play here: ' + esc(vd.t) + ', ' + esc(vd.from) + ' to ' + esc(vd.to) + '">' +
+    '<img src="https://i.ytimg.com/vi/' + esc(id) + '/hqdefault.jpg" alt="" loading="lazy"><span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span><span class="pseg">' + esc(vd.from) + ' to ' + esc(vd.to) + '</span></button></div>';
+}
+function playHere(btn) {
+  const f = document.createElement("iframe");
+  f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(btn.dataset.play) + "?start=" + (+btn.dataset.s || 0) + (+btn.dataset.e ? "&end=" + (+btn.dataset.e) : "") + "&autoplay=1&rel=0&playsinline=1";
+  f.title = btn.getAttribute("aria-label");
+  f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  btn.replaceWith(f);
+}
+const xDark = () => document.documentElement.dataset.theme === "dark" || (document.documentElement.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+const xPost = p => '<div class="xpost"><blockquote class="twitter-tweet" data-dnt="true" data-theme="' + (xDark() ? 'dark' : 'light') + '"><p>' + esc(p.note) + '</p>&mdash; ' + esc(p.by) + ' <a href="' + esc(safeUrl(String(p.u).replace("https://x.com/", "https://twitter.com/"))) + '">Open the post on X</a></blockquote></div>';
+let xLoading = false;
+function loadPosts() {
+  if (!document.querySelector("blockquote.twitter-tweet")) return;
+  if (window.twttr && window.twttr.widgets) { window.twttr.widgets.load(document.getElementById("view-today")); return; }
+  if (xLoading) return;
+  xLoading = true;
+  const s = document.createElement("script"); s.src = "https://platform.twitter.com/widgets.js"; s.async = true; s.charset = "utf-8";
+  document.body.appendChild(s);
+}
+const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const today = () => ymd(new Date());
+function fmtDate(t) { return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); }
+const codeBox = code => '<div class="codebox"><pre><code>' + esc(code) + '</code></pre><button type="button" data-copy>Copy</button></div>';
+const ICON_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+function streak() {
+  const days = new Set(Object.values(state.fin));
+  let n = 0; const d = new Date();
+  if (!days.has(today())) d.setDate(d.getDate() - 1);
+  while (days.has(ymd(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const points = () => Object.keys(state.fin).length * 10;   // v7: 10 for each day finished (the day's project works)
+function levelOf(p) { const l = Math.min(LEVELS.length - 1, Math.floor(p / LEVEL_PTS)); return { l, name: LEVELS[l], into: p - l * LEVEL_PTS }; }
+function dayKeys(k) {
+  const d = DAYS[k].d, id = did(k);
+  return {
+    v: d.videos.map((_, j) => id + ".v" + j),
+    s: d.steps.map((_, j) => id + ".s" + j),
+    p: d.project.check.map((_, j) => id + ".p" + j),
+    q: (d.quiz || []).map((_, j) => id + ".q" + j)
+  };
+}
+
+/* ---------- the 7 part projects ---------- */
+const stageDays = si => DAYS.map((x, k) => ({ x, k })).filter(o => o.x.si === si);
+const projKeys = si => (STAGES[si].project.check || []).map((_, j) => STAGES[si].id + ".c" + j);
+const partName = st => st.title.replace(/:.*/, "");
+const nextName = () => { const si = STAGES.findIndex(st => !st.built); return si > -1 ? partName(STAGES[si]) : ""; };
+function projStatus(si) {
+  if (!built(si)) return { cls: "lock", label: "being written", doneN: 0, n: STAGES[si].days, passed: 0 };
+  const mine = stageDays(si), ci = curIndex(), n = mine.length;
+  const doneN = mine.filter(({ k }) => isFin(k)).length;
+  const passed = projKeys(si).filter(key => state.done[key]).length;
+  if (doneN === n) return { cls: "done", label: "built", doneN, n, passed };
+  if (ci >= mine[0].k) return { cls: "", label: "building now", doneN, n, passed };
+  return { cls: "lock", label: "not started", doneN, n, passed };
+}
+function vidRow(t, by, u, from, to, mins, build, extra) {
+  const yt = isYT(u), when = from && to ? from + " to " + to : "";
+  return '<div class="vid' + (build ? ' build' : '') + '"><span><span class="t">' + esc(t) + '</span><span class="by">' + esc(by) + (mins ? ' · ' + mins + ' min' : '') + (when ? ' · ' + esc(when) : '') + (extra ? ' · ' + esc(extra) : '') + '</span></span>' +
+    '<a class="btn small' + (yt ? '' : ' ghost') + '" href="' + esc(safeUrl(ytAt(u, from))) + '" target="_blank" rel="noopener">' + (yt ? 'Watch on YouTube' : 'Read it') + '</a></div>';
+}
+function mediaCount(si) {
+  const st = STAGES[si], pv = st.project.video ? 1 : 0;
+  if (!built(si)) return { nV: st.learn.length + pv, nR: st.reads.length };
+  const mine = stageDays(si);
+  return { nV: mine.reduce((t, o) => t + o.x.d.videos.length, 0) + pv, nR: mine.reduce((t, o) => t + (o.x.d.reads || []).length, 0) };
+}
+function levelMedia(si) {
+  const st = STAGES[si], p = st.project, vids = [], reads = [];
+  if (built(si)) {
+    stageDays(si).forEach(({ x, k }) => {
+      x.d.videos.forEach(vd => vids.push(vidRow(vd.t, vd.by, vd.u, vd.from, vd.to, vd.min, false, 'day ' + (k + 1))));
+      (x.d.reads || []).forEach(r => reads.push(vidRow(r.t, r.by, r.u, '', '', r.min, false, 'day ' + (k + 1))));
+    });
+  } else {
+    st.learn.forEach(vd => vids.push(vidRow(vd.t, vd.by, vd.u, vd.from, vd.to, vd.min, false, '') + '<span class="vnote">' + esc(vd.note) + '</span>'));
+    st.reads.forEach(r => reads.push(vidRow(r.t, r.by, r.u, '', '', r.min, false, '') + '<span class="vnote">' + esc(r.note) + '</span>'));
+  }
+  return '<div class="vgroup">Learn: the videos of this part, at the right minute</div><div class="vids">' + vids.join("") + '</div>' +
+    '<div class="vgroup">Build: project video</div><div class="vids">' + (p.video ? vidRow(p.video.t, p.video.by, p.video.u, p.video.from, p.video.to, p.video.mins, true, 'optional') + '<span class="vnote">' + esc(p.video.note || '') + '</span>' : '<span class="vnote">' + esc(p.noVideo) + '</span>') + '</div>' +
+    (reads.length ? '<div class="vgroup">Free reading</div><div class="vids">' + reads.join("") + '</div>' : '');
+}
+function projDetails(si) {
+  const st = STAGES[si], p = st.project, mc = mediaCount(si);
+  const more = '<details class="pm-more"><summary>Every video and free reading of this part (' + mc.nV + ' videos, ' + mc.nR + ' readings)</summary>' + levelMedia(si) + '</details>';
+  const head = '<div class="lvl-body"><div class="vgroup">It must</div><ul class="must">' + p.must.map(t => '<li>' + esc(t) + '</li>').join("") + '</ul>' +
+    '<div class="vgroup">Where it lives</div><p class="where">' + esc(p.where) + '</p>';
+  if (!built(si)) {
+    return head + '<div class="vgroup">Its ' + st.days + ' days (being written)</div><ol class="pdays plan">' + st.outline.map((t, j) => '<li><span class="dn">Day ' + (st.start + j + 1) + '</span>' + esc(t) + '</li>').join("") + '</ol>' +
+      '<div class="vgroup">Project check, on day ' + (st.start + st.days) + ' (first draft)</div><ul class="pchk">' + p.check.map(c => '<li>' + esc(c) + '</li>').join("") + '</ul>' + more + '</div>';
+  }
+  const mine = stageDays(si), keys = projKeys(si), ci = curIndex(), lastK = mine[mine.length - 1].k;
+  return head + '<div class="vgroup">Built across these days</div><ol class="pdays">' + mine.map(({ x, k }) => '<li class="' + (isFin(k) ? 'on' : k === ci ? 'now' : '') + '"><a href="#today" data-go="' + k + '">Day ' + (k + 1) + ': ' + esc(x.d.project.name) + '</a><span>' + (isFin(k) ? 'done' : k === ci ? 'today' : '') + '</span></li>').join("") + '</ol>' +
+    '<div class="vgroup">Project check, on day ' + (lastK + 1) + '</div><ul class="pchk">' + p.check.map((c, j) => '<li class="' + (state.done[keys[j]] ? 'on' : '') + '">' + esc(c) + '</li>').join("") + '</ul>' + more + '</div>';
+}
+function levelCard(k) {
+  const x = DAYS[k], si = x.si, st = x.st, p = st.project, mine = stageDays(si), n = mine.length;
+  const pos = mine.findIndex(o => o.k === k), stt = projStatus(si);
+  const phase = pos === n - 1 ? 'Day ' + n + ' of ' + n + ' in this part: the last piece, then the project check at the bottom of this page.'
+    : 'Day ' + (pos + 1) + ' of ' + n + ' in this part. Today\'s piece: ' + x.d.project.name + '.';
+  return '<details class="projcard lvl"' + (pos === 0 ? ' open' : '') + '><summary><span class="pk">your project in ' + esc(partName(st)) + ' · ' + esc(stt.label) + '</span><h2>' + esc(p.name) + '</h2><p>' + esc(p.brief) + '</p>' +
+    '<span class="when">' + esc(phase) + ' ' + stt.doneN + ' of ' + n + ' days done. Tap to see what it must do, its check, and every video.</span></summary>' + projDetails(si) + '</details>';
+}
+
+/* ---------- timer ---------- */
+let tMax = 3600, tLeft = 3600, tRun = false, tHandle = null, tDay = -1;   // v8: the timer is the day's real time
+function tDraw() {
+  const t = document.getElementById("tTime"), bar = document.getElementById("tBar"), b = document.getElementById("tStart");
+  if (!t) return;
+  t.textContent = tLeft <= 0 ? "done" : String(Math.floor(tLeft / 60)).padStart(2, "0") + ":" + String(tLeft % 60).padStart(2, "0");
+  const C = 2 * Math.PI * 52; bar.style.strokeDasharray = C; bar.style.strokeDashoffset = C * (1 - tLeft / tMax);
+  b.textContent = tRun ? "Pause" : (tLeft < tMax && tLeft > 0 ? "Resume" : "Start " + Math.round(tMax / 60) + " min");
+}
+function tToggle() {
+  if (tRun) { clearInterval(tHandle); tRun = false; tDraw(); return; }
+  if (tLeft <= 0) tLeft = tMax;
+  tRun = true;
+  tHandle = setInterval(() => { tLeft--; if (tLeft <= 0) { tLeft = 0; clearInterval(tHandle); tRun = false; } tDraw(); }, 1000);
+  tDraw();
+}
+function tReset() { clearInterval(tHandle); tRun = false; tLeft = tMax; tDraw(); }
+
+/* ---------- the day view ---------- */
+function dayNav(k) {
+  const later = DAYS.length < TOTAL ? '<option disabled>Days ' + (DAYS.length + 1) + ' to ' + TOTAL + ': being written</option>' : '';
+  return '<div class="daynav">' +
+    '<button class="btn ghost small" type="button" data-go="' + (k - 1) + '"' + (k === 0 ? ' disabled' : '') + '>&larr; Day ' + Math.max(1, k) + '</button>' +
+    '<select id="daySelect" aria-label="Choose a day">' + DAYS.map((x, i) => '<option value="' + i + '"' + (i === k ? ' selected' : '') + '>Day ' + (i + 1) + ': ' + esc(x.d.title) + (isFin(i) ? ' (done)' : i > curIndex() ? ' (later)' : '') + '</option>').join("") + later + '</select>' +
+    '<button class="btn ghost small" type="button" data-go="' + (k + 1) + '"' + (k === DAYS.length - 1 ? ' disabled' : '') + '>Day ' + Math.min(DAYS.length, k + 2) + ' &rarr;</button></div>';
+}
+
+function renderToday() {
+  const el = document.getElementById("view-today");
+  const ci = curIndex(), k = shown();
+  const x = DAYS[k], d = x.d, keys = dayKeys(k), fin = isFin(k), open = canTick(k);
+  const si = x.si, mine = stageDays(si), last = mine[mine.length - 1].k === k, pkeys = last ? projKeys(si) : [];
+  const all = keys.v.concat(keys.s, keys.p, pkeys);
+  const ticked = all.filter(key => state.done[key]).length;
+  const vMin = d.videos.reduce((a, y) => a + y.min, 0);
+  const dayMin = Math.round((vMin + d.learnMin + d.project.min + (last ? 2 : 0)) / 5) * 5;
+  if (!tRun && tDay !== k) { tDay = k; tMax = dayMin * 60; tLeft = tMax; }
+
+  let html = '';
+  if (ci >= DAYS.length && viewing == null && DAYS.length < TOTAL) html += '<div class="notice alldone">You finished every day written so far (days 1 to ' + DAYS.length + '). ' + esc(nextName()) + ' is being written next. You can look back at any day, and see what is coming on the Path tab.<a class="btn small" href="#path">See your path</a></div>';
+  html += dayNav(k);
+  html += '<div class="today-head"><div><div class="crumbs">' + esc(x.st.title) + ' · Day ' + (k + 1) + ' of ' + TOTAL + (fin ? ' · done' : '') + '</div>' +
+    '<h1>' + esc(d.title) + '</h1><p class="hook">' + esc(d.hook) + '</p></div>' +
+    '<div class="timer"><div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="10"/><circle id="tBar" class="bar" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-linecap="round"/></svg><div class="time" id="tTime" aria-live="off">' + dayMin + ':00</div></div>' +
+    '<div class="tbtns"><button class="btn small" id="tStart" type="button">Start ' + dayMin + ' min</button><button class="btn ghost small" id="tReset" type="button">Reset</button></div></div></div>';
+  if (!open) html += '<div class="notice lock">You can read this day now. Ticking opens after you finish day ' + (ci + 1) + '.<button class="btn small" type="button" data-go="' + ci + '">Go to day ' + (ci + 1) + '</button></div>';
+  else if (k !== Math.min(ci, DAYS.length - 1)) html += '<div class="notice">You are looking back at day ' + (k + 1) + '.<button class="btn small" type="button" data-go="' + Math.min(ci, DAYS.length - 1) + '">Back to today</button></div>';
+  html += levelCard(k);
+  html += '<div class="progress-line">' + all.map(key => '<span class="' + (state.done[key] ? "on" : "") + '"></span>').join("") + '</div><div class="progress-caption">' + ticked + ' of ' + all.length + ' ticks done</div>';
+
+  /* 1. watch */
+  html += '<h2 class="part"><span class="pnum">1</span>Watch <span class="pmin">' + vMin + ' min</span></h2><p class="part-note">Watch in this order: the short one first, then the longer one, then the deep one. Tick each one after you watch it.</p>';
+  html += d.videos.map((vd, j) => {
+    const key = keys.v[j], on = !!state.done[key];
+    return '<div class="vcard' + (on ? ' done' : '') + '"><div><span class="vkind k-' + esc(vd.kind || 'deep') + '">' + ({ short: 'Short', more: 'A bit more', deep: 'Deep dive' }[vd.kind] || 'Video') + '</span><div class="t">' + esc(vd.t) + '</div><div class="by">' + esc(vd.by) + ' · ' + vd.min + ' min · ' + esc(vd.from) + ' to ' + esc(vd.to) + '</div></div>' +
+      player(vd) + '<div>' + esc(vd.note) + '</div>' +
+      '<div class="vrow"><a class="btn small ghost" href="' + esc(safeUrl(ytAt(vd.u, vd.from))) + '" target="_blank" rel="noopener">Open on YouTube</a>' +
+      '<button type="button" class="tick' + (on ? ' on' : '') + '" data-tick="' + key + '">' + (on ? 'Watched' : 'I watched it') + '</button></div></div>';
+  }).join("");
+  if (d.posts && d.posts.length) html += '<h3 class="subpart">And read: ' + d.posts.length + ' post' + (d.posts.length > 1 ? 's' : '') + ' on X</h3>' + d.posts.map(xPost).join("");
+
+  /* 2. learn step by step */
+  html += '<h2 class="part"><span class="pnum">2</span>Practice <span class="pmin">' + d.learnMin + ' min</span></h2><p class="part-note">Now try it on your laptop, in the terminal and in Claude Code. Copy each command, run it, and see what happens. Stuck? Ask Claude to explain it. Tick each step.</p><ol class="blocks">' + d.steps.map((s, j) => {
+    const key = keys.s[j], on = !!state.done[key];
+    let body = '<div class="btop"><span class="kind k-do">step ' + (j + 1) + '</span><span class="stitle">' + esc(s.title) + '</span></div>';
+    if (s.text) body += '<div class="btext">' + esc(s.text) + '</div>';
+    if (s.code) body += codeBox(s.code);
+    body += '<button type="button" class="tick' + (on ? ' on' : '') + '" data-tick="' + key + '">' + (on ? 'Done' : 'Mark step ' + (j + 1) + ' done') + '</button>';
+    return '<li class="' + (on ? 'bdone' : '') + '"><button type="button" class="bmark" data-tick="' + key + '" aria-label="Step ' + (j + 1) + (on ? ' done' : '') + '">' + (on ? ICON_CHECK : (j + 1)) + '</button><div class="bcard">' + body + '</div></li>';
+  }).join("") + '</ol>';
+
+  /* 4. project */
+  const p = d.project;
+  html += '<h2 class="part"><span class="pnum">3</span>Project <span class="pmin">' + p.min + ' min</span></h2><p class="part-note">Build it yourself. The day is done only when every line under "It works when" really works.</p>' +
+    '<div class="projcard"><span class="pk">today\'s project</span><h2>' + esc(p.name) + '</h2><p>' + esc(p.brief) + '</p>' +
+    (p.video ? '<div class="vid build"><span><span class="t">' + esc(p.video.t) + '</span><span class="by">' + esc(p.video.by) + ' · ' + p.video.mins + ' min · optional, if you get stuck</span></span><a class="btn small" href="' + esc(safeUrl(p.video.u)) + '" target="_blank" rel="noopener">Watch</a></div>' : '') +
+    '<ol class="guide">' + p.steps.map(g => '<li><h5>' + esc(g.title) + '</h5>' + (g.text ? '<p>' + esc(g.text) + '</p>' : '') + (g.code ? codeBox(g.code) : '') + '</li>').join("") + '</ol>' +
+    '<div class="project-check"><h3>It works when…</h3><p>Test each line. Tick it only when it really works.</p><div class="checks">' +
+      p.check.map((c, j) => '<label><input type="checkbox" id="chk-' + keys.p[j] + '" data-check="' + keys.p[j] + '"' + (state.done[keys.p[j]] ? ' checked' : '') + (open ? '' : ' disabled') + '><span>' + esc(c) + '</span></label>').join("") + '</div></div>' +
+    (p.stretch ? '<p class="stretch"><b>Extra, if you have time:</b> ' + esc(p.stretch) + '</p>' : '') + '</div>';
+
+  /* 5. project check, on the last day of each module */
+  if (last) {
+    const lp = x.st.project;
+    html += '<h2 class="part"><span class="pnum">4</span>Project check <span class="pmin">2 min</span></h2>' +
+      '<div class="project-check lvlcheck"><h3>Project check: ' + esc(lp.name) + '</h3><p>Look back at your results in ' + esc(lp.where) + ' (no need to run anything again) and test your project against each line. Tick a line only when it really works. When every line passes, the project is built.</p><div class="checks">' +
+      lp.check.map((c, j) => '<label><input type="checkbox" data-check="' + pkeys[j] + '"' + (state.done[pkeys[j]] ? ' checked' : '') + (open ? '' : ' disabled') + '><span>' + esc(c) + '</span></label>').join("") + '</div></div>';
+  }
+
+  if (d.reads && d.reads.length) html += '<div class="reads"><h3>Free resources <span class="pmin">optional, if you want more</span></h3>' + d.reads.map(r =>
+    '<a class="rcard" href="' + esc(safeUrl(r.u)) + '" target="_blank" rel="noopener"><span class="t">' + esc(r.t) + '</span><span class="by">' + esc(r.by) + ' · about ' + r.min + ' min</span><span class="note">' + esc(r.note) + '</span></a>').join("") + '</div>';
+
+  /* finish */
+  const allTicks = keys.v.concat(keys.s, keys.p).every(key => state.done[key]);
+  const allProj = pkeys.every(key => state.done[key]);
+  const allQuiz = true;   // v7: no quick check, watch and build only
+  if (fin) {
+    const next = k + 1 < DAYS.length ? '<button class="btn" type="button" data-go="' + (k + 1) + '">Go to day ' + (k + 2) + ' &rarr;</button>'
+      : (DAYS.length < TOTAL ? '<a class="btn" href="#path">See what comes next</a>' : '');
+    html += '<div class="win"><h2>Day ' + (k + 1) + ' done' + (last ? ', project built' : '') + '</h2>' + (last ? '<p><b>Built:</b> ' + esc(x.st.project.name) + '. You proved you learned ' + esc(partName(x.st)) + '.</p>' : '') + '<p><b>Win:</b> ' + esc(d.win) + '</p>' +
+      (k + 1 === DAYS.length && DAYS.length < TOTAL ? '<p>' + esc(nextName()) + ' is being written next. Its days, videos and project are already on the Path tab.</p>' : '') + '<div class="row-btns">' + next + '</div></div>';
+  } else if (open) {
+    const need = [];
+    if (!allTicks) need.push("tick every video, every practice step, and every line of today's project");
+    if (!allQuiz) need.push("answer both quick check questions");
+    if (!allProj) need.push("tick every line of the project check");
+    html += '<div class="finish"><button class="btn big" type="button" id="finishBtn"' + (need.length ? ' disabled' : '') + '>Finish day ' + (k + 1) + (last ? ' and mark the project built' : '') + '</button>' +
+      '<p class="need">' + (need.length ? 'To finish: ' + need.join(", ") + '.' : 'Ready. Nice work.') + '</p></div>';
+  }
+  if (open && (ticked || keys.q.some(qk => state.quiz[qk]))) {
+    html += '<div class="again"><button class="btn warn small" type="button" id="againBtn">' + (againArmed ? 'Tap again to clear the ticks' : 'Do this day again') + '</button>' +
+      '<p>' + (againArmed ? 'This clears only this day\'s ticks and answers' + (last ? ', and the project check' : '') + ', so you can work through it fresh.' : '') + (fin ? ' The day stays marked as done.' : '') + '</p></div>';
+  }
+  html += '<div style="margin-top:22px">' + dayNav(k).replace('id="daySelect"', 'id="daySelect2"') + '</div>';
+  el.innerHTML = html;
+  tDraw();
+  loadPosts();
+}
+
+function goDay(k) {
+  if (k < 0 || k >= DAYS.length) return;
+  viewing = k === Math.min(curIndex(), DAYS.length - 1) ? null : k;
+  againArmed = false;
+  if (location.hash !== "#today" && location.hash !== "") location.hash = "#today";
+  renderToday(); scrollTo({ top: 0 });
+}
+
+function finishDay() {
+  const k = shown();
+  if (isFin(k) || !canTick(k)) return;
+  state.fin[did(k)] = today();
+  save(); tReset();
+  viewing = k;
+  refreshAll();
+  celebrate(k === DAYS.length - 1 || DAYS[k + 1].si !== DAYS[k].si);
+  const w = document.querySelector(".win"); if (w) w.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+}
+
+function doAgain() {
+  if (!againArmed) { againArmed = true; renderToday(); return; }
+  const k = shown(), keys = dayKeys(k), mine = stageDays(DAYS[k].si);
+  const pk = mine[mine.length - 1].k === k ? projKeys(DAYS[k].si) : [];
+  keys.v.concat(keys.s, keys.p, pk).forEach(key => { delete state.done[key]; });
+  keys.q.forEach(qk => { delete state.quiz[qk]; });
+  againArmed = false; save(); tReset(); renderToday(); scrollTo({ top: 0 });
+}
+
+function celebrate(big) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.getElementById("fx"), g = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const css = getComputedStyle(document.documentElement);
+  const cols = ["--sun", "--accent", "--good", "--bad"].map(x => css.getPropertyValue(x).trim());
+  const N = big ? 160 : 70, P = [];
+  for (let i = 0; i < N; i++) P.push({ x: c.width / 2, y: c.height * 0.55, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * 5 + 3, c: cols[i % cols.length], a: Math.random() * 6 });
+  let f = 0;
+  (function frame() {
+    g.clearRect(0, 0, c.width, c.height);
+    P.forEach(p => { p.vy += 0.38; p.x += p.vx; p.y += p.vy; p.a += 0.2; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.6); g.restore(); });
+    if (++f < 110) requestAnimationFrame(frame); else g.clearRect(0, 0, c.width, c.height);
+  })();
+}
+
+/* ---------- projects ---------- */
+function renderProjects() {
+  document.getElementById("projList").innerHTML = '<div class="list-grid">' + STAGES.map((st, si) => {
+    const p = st.project, stt = projStatus(si), nk = projKeys(si).length;
+    const stat = built(si) ? stt.doneN + ' of ' + stt.n + ' days done · project check: ' + stt.passed + ' of ' + nk + ' lines passed'
+      : st.days + ' days · being written: its days open when it is ready';
+    return '<div class="pcard' + (stt.cls === 'done' ? ' isdone' : stt.cls === 'lock' ? ' locked' : '') + '"><div class="phead"><span class="sub">' + esc(st.title) + ' · day ' + (st.start + 1) + ' to ' + (st.start + st.days) + '</span><span class="pill ' + stt.cls + '">' + stt.label + '</span></div>' +
+      '<h3>' + esc(p.name) + '</h3><p style="margin:0">' + esc(p.brief) + '</p>' +
+      '<p class="pstat">' + stat + '</p>' +
+      '<details><summary class="vgroup" style="cursor:pointer">What it must do, its check, and every video</summary>' + projDetails(si) + '</details></div>';
+  }).join("") + '</div>';
+}
+
+/* ---------- path: six stages, a card per module, a square per day ---------- */
+let pathCur = null;
+function renderPath() {
+  const p = points(), lv = levelOf(p), ci = curIndex();
+  const curSi = ci < DAYS.length ? DAYS[ci].si : STAGES.findIndex(st => !st.built);
+  const now = ci < DAYS.length ? 'Now: day ' + (ci + 1) + ' of ' + TOTAL + ', ' + DAYS[ci].st.title + '.'
+    : (curSi > -1 ? 'Now: you finished every day written so far. ' + partName(STAGES[curSi]) + ' is being written next.' : 'Now: you finished the whole path.');
+  document.getElementById("levelCard").innerHTML = '<span class="eyebrow">level ' + (lv.l + 1) + ' of ' + LEVELS.length + '</span><b>' + esc(lv.name) + '</b>' +
+    '<div class="lvbar"><span style="width:' + (lv.l === LEVELS.length - 1 ? 100 : Math.round(lv.into / LEVEL_PTS * 100)) + '%"></span></div>' +
+    '<span class="section-note" style="margin:0">' + p + ' points: 10 for each day you finish. ' + (lv.l < LEVELS.length - 1 ? (LEVEL_PTS - lv.into) + ' more to reach ' + esc(LEVELS[lv.l + 1]) + '.' : 'Top level reached.') + '</span>' +
+    '<span class="lvl-now">' + esc(now) + '</span>';
+  const open = new Set(Array.from(document.querySelectorAll("details.module[open]")).map(d => d.id));
+  const curId = curSi > -1 ? STAGES[curSi].id : null;
+  if (curId !== pathCur) { if (curId) open.add(curId); pathCur = curId; }
+  const byId = {}; STAGES.forEach((st, si) => { byId[st.id] = si; });
+  document.getElementById("pathList").innerHTML = PARTS.map((part, gi) => {
+    const sis = part.mods.map(id => byId[id]).filter(si => si != null);
+    const pd = sis.reduce((t, si) => t + STAGES[si].days, 0);
+    return '<section class="stage"><div class="stage-head"><span class="eyebrow">&gt;&gt;&gt; stage ' + (gi + 1) + ' of ' + PARTS.length + ' · ' + pd + ' days · day ' + (STAGES[sis[0]].start + 1) + ' to ' + (STAGES[sis[0]].start + pd) + '</span><h3>' + esc(part.name) + '</h3><p>' + esc(part.about) + '</p></div><div class="modules">' +
+      sis.map(si => modCard(si, ci, open.has(STAGES[si].id))).join("") + '</div></section>';
+  }).join("");
+}
+function modCard(si, ci, isOpen) {
+  const st = STAGES[si], p = st.project, mc = mediaCount(si), a = st.start;
+  let pill, dots, lock = '', days;
+  if (!built(si)) {
+    pill = '<span class="pill lock">being written</span>';
+    dots = st.outline.map(() => '<i class="plan"></i>').join("");
+    lock = 'Being written. Its days open when it is ready. Its project, day plan, videos and readings are here already.';
+    days = st.outline.map((t, j) => '<li><span class="sn">Day ' + (a + j + 1) + '</span><span class="otitle">' + esc(t) + '</span><span class="st">later</span></li>').join("");
+  } else {
+    const mine = stageDays(si), doneN = mine.filter(({ k }) => isFin(k)).length;
+    const later = ci < mine[0].k;
+    pill = doneN === mine.length ? '<span class="pill done">built</span>' : later ? '<span class="pill lock">locked</span>' : '<span class="pill">' + doneN + ' / ' + mine.length + '</span>';
+    dots = mine.map(({ k }) => '<i class="' + (isFin(k) ? 'on' : k === ci ? 'now' : '') + '"></i>').join("");
+    if (later) lock = 'Opens after ' + esc(partName(STAGES[si - 1])) + ', when its project (' + esc(STAGES[si - 1].project.name) + ') is built. You can read its days now.';
+    days = mine.map(({ x, k }) => {
+      const f = isFin(k);
+      return '<li><span class="sn">Day ' + (k + 1) + '</span><a href="#today" data-go="' + k + '">' + esc(x.d.title) + '</a><span class="st' + (f ? ' on' : '') + '">' + (f ? 'done' : k === ci ? 'today' : 'later') + '</span></li>';
+    }).join("");
+  }
+  const keys = built(si) ? projKeys(si) : [];
+  const body = '<div class="mbody">' + (lock ? '<p class="mlock">' + lock + '</p>' : '') +
+    '<div><h4>Project: ' + esc(p.name) + '</h4><p style="margin:4px 0 6px">' + esc(p.brief) + '</p><ul>' + p.must.map(t => '<li>' + esc(t) + '</li>').join("") + '</ul></div>' +
+    (p.video ? '<div><a class="btn small" href="' + esc(safeUrl(ytAt(p.video.u, p.video.from))) + '" target="_blank" rel="noopener">Build-along video: ' + esc(p.video.by) + '</a></div>' : '') +
+    '<div><span class="eyebrow">' + st.days + ' days' + (built(si) ? '' : ' (being written)') + '</span><ul class="sesslist">' + days + '</ul></div>' +
+    '<div><span class="eyebrow">project check, on day ' + (a + st.days) + (built(si) ? '' : ' (first draft)') + '</span><ul class="pchk">' + p.check.map((c, j) => '<li class="' + (keys[j] && state.done[keys[j]] ? 'on' : '') + '">' + esc(c) + '</li>').join("") + '</ul></div>' +
+    '<details class="pm-more"><summary>Every video and free reading of this part (' + mc.nV + ' videos, ' + mc.nR + ' readings)</summary>' + levelMedia(si) + '</details></div>';
+  return '<details class="module' + (built(si) && !lock ? '' : ' locked') + '" id="' + st.id + '"' + (isOpen ? ' open' : '') + '><summary><span class="mtitle">' + esc(st.title) + '<small>Project: ' + esc(p.name) + ' · ' + st.days + ' days · day ' + (a + 1) + ' to ' + (a + st.days) + '</small></span>' + pill +
+    '<span class="dots" aria-hidden="true">' + dots + '</span></summary>' + body + '</details>';
+}
+
+/* ---------- plan ---------- */
+function renderMap() {
+  const ci = curIndex();
+  const node = (cls, label, title, text, more) => '<li class="pm ' + cls + '"><span class="pm-dot"></span><div class="pm-body"><span class="pm-label">' + label + '</span><h4>' + title + '</h4>' + (text ? '<p>' + text + '</p>' : '') + (more || '') + '</div></li>';
+  let html = '<ol class="pm-list">' + node('done', 'start · you have done this', 'Vibe coding', 'You ask an AI for an app and accept what it writes. It mostly works, and you cannot check it. Each part below adds one layer of engineering around the agent, until you can ship work you can prove.');
+  STAGES.forEach((st, si) => {
+    const a = st.start, b = st.start + st.days - 1, mc = mediaCount(si);
+    const more = '<details class="pm-more"><summary>' + mc.nV + ' videos and ' + mc.nR + ' free readings</summary>' + levelMedia(si) + '</details>';
+    if (!built(si)) {
+      const here = ci >= DAYS.length && ci === a;
+      html += node('plan' + (here ? ' now' : ''), 'days ' + (a + 1) + ' to ' + (b + 1) + (here ? ' · you are here' : '') + ' · being written', esc(st.title),
+        esc(st.sub) + '<br><b>Project:</b> ' + esc(st.project.name) + '<br><b>Then:</b> ' + esc(st.depth || ''), more);
+      return;
+    }
+    const mine = stageDays(si), doneN = mine.filter(({ k }) => isFin(k)).length;
+    const cls = doneN === mine.length ? 'done' : (ci >= a && ci <= b ? 'now' : '');
+    const label = 'days ' + (a + 1) + ' to ' + (b + 1) + (cls === 'now' ? ' · you are here' : cls === 'done' ? ' · done' : '') + ' · ' + doneN + ' of ' + mine.length;
+    const stt = projStatus(si);
+    html += node(cls, label, '<a href="#today" data-go="' + (cls === 'done' ? a : Math.max(a, Math.min(ci, b))) + '">' + esc(st.title) + '</a>', esc(st.sub) + '<br><b>Project:</b> ' + esc(st.project.name) + ' (' + esc(stt.label) + ')<br><b>Then:</b> ' + esc(st.depth || ''), more);
+  });
+  html += node(ci >= TOTAL ? 'now' : '', 'after day 30 · your choice', 'Your next step', 'Build three real projects in the next 60 days with your playbook, one every three weeks. Revise with Anthropic\x27s free Claude Code in Action course and MIT\x27s Missing Semester. Or go one layer deeper and learn how the models themselves work.') + '</ol>';
+  document.getElementById("pathMap").innerHTML = html;
+
+  const rows = STAGES.map((st, si) => {
+    if (!built(si)) return '';
+    const mine = stageDays(si);
+    let answered = 0, first = 0;
+    mine.forEach(({ k }) => dayKeys(k).q.forEach(qk => { if (state.quiz[qk]) { answered++; if (state.quiz[qk] === "first") first++; } }));
+    const doneN = mine.filter(({ k }) => isFin(k)).length;
+    const pct = Math.round(100 * doneN / mine.length);
+    const note = doneN === mine.length ? 'project built' : 'project not built yet';
+    return '<div class="srow"><span class="sname">' + esc(partName(st)) + '</span><span class="sbar" aria-hidden="true"><i style="width:' + pct + '%"></i></span><span class="snum">' + doneN + ' of ' + mine.length + ' days · ' + note + '</span></div>';
+  }).join("");
+  const rest = STAGES.filter(st => !st.built), restDays = rest.reduce((t, st) => t + st.days, 0);
+  document.getElementById("scorecard").innerHTML = '<div class="scard">' + rows + (rest.length ? '<div class="srow plan"><span class="sname">' + (rest.length > 1 ? 'Modules ' + (STAGES.length - rest.length + 1) + ' to ' + STAGES.length : esc(partName(rest[0]))) + '</span><span class="sbar" aria-hidden="true"><i style="width:0%"></i></span><span class="snum">' + restDays + ' days · being written</span></div>' : '') + '</div>';
+}
+function renderPlan() {
+  const builtN = STAGES.filter(st => st.built).length;
+  document.getElementById("buildNote").textContent = builtN < STAGES.length
+    ? 'Written so far: module' + (builtN === 1 ? ' 1' : builtN === 2 ? 's 1 and 2' : 's 1 to ' + builtN) + ', days 1 to ' + DAYS.length + '. Modules ' + (builtN + 1) + ' to ' + STAGES.length + ' already show their days, videos, readings and project, and open one at a time as they are written.'
+    : '';
+  renderMap();
+  const finN = DAYS.filter((_, k) => isFin(k)).length, left = TOTAL - finN;
+  const first = Object.values(state.fin).sort()[0];
+  const doneToday = Object.values(state.fin).indexOf(today()) > -1;
+  document.getElementById("planFigures").innerHTML =
+    '<div class="fig"><b>' + TOTAL + '</b><span>days</span></div>' +
+    '<div class="fig"><b>' + finN + '</b><span>done</span></div>' +
+    '<div class="fig"><b>' + left + '</b><span>left</span></div>' +
+    '<div class="fig"><b>' + (left ? fmtDate(Date.now() + (left - (doneToday ? 0 : 1)) * 86400000) : 'done') + '</b><span>finish, one a day</span></div>' +
+    (first ? '<div class="fig"><b>' + esc(first) + '</b><span>you started</span></div>' : '');
+}
+
+/* ---------- library ---------- */
+function renderLibrary() {
+  const rows = [];
+  DAYS.forEach((x, k) => {
+    x.d.videos.forEach(vd => rows.push({ mn: "Day " + (k + 1), t: vd.t, by: vd.by, u: ytAt(vd.u, vd.from), kind: "Video" + (vd.from && vd.from !== "0:00" ? " from " + vd.from : "") }));
+    (x.d.posts || []).forEach(p => rows.push({ mn: "Day " + (k + 1), t: "Post on X: " + p.note, by: p.by, u: p.u, kind: "Read, about 2 min" }));
+    if (x.d.project.video) rows.push({ mn: "Day " + (k + 1), t: x.d.project.video.t, by: x.d.project.video.by, u: x.d.project.video.u, kind: "Build-along video" });
+    (x.d.reads || []).forEach(r => rows.push({ mn: "Day " + (k + 1), t: r.t, by: r.by, u: r.u, kind: "Read, about " + r.min + " min" }));
+    const pv = x.st.project.video, lastOfPart = k === DAYS.length - 1 || DAYS[k + 1].si !== x.si;
+    if (lastOfPart && pv) rows.push({ mn: "Day " + (k + 1), t: pv.t, by: pv.by, u: ytAt(pv.u, pv.from), kind: "Build-along video for the " + x.st.project.name + " project" + (pv.from ? ", " + pv.from + " to " + pv.to : "") });
+  });
+  STAGES.forEach((st, si) => {
+    if (built(si)) return;
+    const mn = "M" + (si + 1), where = partName(st) + " (days " + (st.start + 1) + " to " + (st.start + st.days) + ", being written)";
+    st.learn.forEach(vd => rows.push({ mn, t: vd.t, by: vd.by, u: ytAt(vd.u, vd.from), kind: where + " · Video" + (vd.from && vd.from !== "0:00" ? " from " + vd.from : "") }));
+    const pv = st.project.video;
+    if (pv) rows.push({ mn, t: pv.t, by: pv.by, u: ytAt(pv.u, pv.from), kind: where + " · Build-along video for the " + st.project.name + " project" + (pv.from ? ", " + pv.from + " to " + pv.to : "") });
+    st.reads.forEach(r => rows.push({ mn, t: r.t, by: r.by, u: r.u, kind: where + " · Read, about " + r.min + " min" }));
+  });
+  document.getElementById("libList").innerHTML = rows.map(o => '<div class="lrow"><span class="mn">' + esc(o.mn) + '</span><div style="min-width:0"><h4><a href="' + esc(safeUrl(o.u)) + '" target="_blank" rel="noopener">' + esc(o.t) + '</a></h4><p>' + esc(o.kind) + ' · ' + esc(o.by) + '</p></div></div>').join("");
+}
+
+function refreshStats() { document.getElementById("sStreak").textContent = streak(); document.getElementById("sDone").textContent = Object.keys(state.fin).length; document.getElementById("sTotal").textContent = TOTAL; }
+function refreshAll() { renderToday(); renderProjects(); renderPath(); renderPlan(); refreshStats(); }
+
+/* ---------- views and events ---------- */
+const VIEWS = ["today", "projects", "path", "plan", "library"];
+function showView() {
+  const h = (location.hash || "").slice(1);
+  const v = VIEWS.indexOf(h) > -1 ? h : "today";
+  VIEWS.forEach(n => { document.getElementById("view-" + n).hidden = n !== v; });
+  document.querySelectorAll("nav.tabs a").forEach(a => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+}
+document.addEventListener("click", e => {
+  const t = e.target;
+  const go = t.closest && t.closest("[data-go]");
+  if (go) { e.preventDefault(); goDay(Number(go.dataset.go)); return; }
+  const tk = t.closest && t.closest("[data-tick]");
+  if (tk) {
+    if (!canTick(shown())) return;
+    const key = tk.dataset.tick;
+    if (state.done[key]) delete state.done[key]; else state.done[key] = true;
+    againArmed = false; save(); renderToday(); return;
+  }
+  const opt = t.closest && t.closest("[data-opt]");
+  if (opt) {
+    const qk = opt.dataset.qk;
+    if (!canTick(shown()) || state.quiz[qk]) return;
+    const wrap = opt.closest(".q"), why = wrap.querySelector("[data-why]");
+    if (opt.dataset.opt === opt.dataset.ans) { state.quiz[qk] = wrap.dataset.tried ? "later" : "first"; save(); renderToday(); }
+    else { wrap.dataset.tried = "1"; opt.classList.add("wrong"); why.textContent = "Not quite. Think again and try another answer."; why.classList.remove("right"); }
+    return;
+  }
+  const pl = t.closest && t.closest("[data-play]");
+  if (pl) { playHere(pl); return; }
+  if (t.id === "finishBtn") { finishDay(); return; }
+  if (t.id === "againBtn") { doAgain(); return; }
+  if (t.id === "tStart") { tToggle(); return; }
+  if (t.id === "tReset") { tReset(); return; }
+  const tab = t.closest && t.closest('nav.tabs a[data-view="today"]');
+  if (tab && (location.hash === "#today" || location.hash === "")) { viewing = null; renderToday(); return; }
+  const c = t.closest && t.closest("[data-copy]");
+  if (c) {
+    const code = c.parentElement.querySelector("code");
+    const ok = () => { c.textContent = "Copied"; setTimeout(() => { c.textContent = "Copy"; }, 1500); };
+    try { navigator.clipboard.writeText(code.textContent).then(ok, () => selectText(code)); } catch (err) { selectText(code); }
+  }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "daySelect" || e.target.id === "daySelect2") { goDay(Number(e.target.value)); return; }
+  const ck = e.target.dataset && e.target.dataset.check;
+  if (!ck) return;
+  if (!canTick(shown())) { e.target.checked = !e.target.checked; return; }
+  if (e.target.checked) state.done[ck] = true; else delete state.done[ck];
+  againArmed = false; save(); renderToday();
+});
+function selectText(el) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+window.addEventListener("hashchange", () => { showView(); scrollTo({ top: 0 }); });
+showView();
+
+function loadPath(list) {
+  STAGES = list;
+  let s = 0;
+  STAGES.forEach(st => { st.start = s; s += st.days; });
+  TOTAL = s;
+  DAYS = STAGES.flatMap((st, si) => (st.built ? st.sessions : []).map(d => ({ st, si, d })));
+  renderLibrary(); refreshAll();
+}
+fetch("days.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(loadPath).catch(() => {
+  document.getElementById("view-today").innerHTML = '<p class="loading">The lessons could not load. Reload the page.</p>';
+});
+
+</script>
+</body>
+</html>
